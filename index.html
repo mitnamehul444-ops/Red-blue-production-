@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827"><title>RED BLUE PREDICTOR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f8fafc;font:16px system-ui,Arial;padding:18px}
+.wrap{max-width:520px;margin:auto}.head{text-align:center;padding:12px 0 20px}.head h1{font-size:25px;margin:4px 0}.sub{color:#94a3b8;font-size:12px;letter-spacing:1px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:17px;padding:16px;margin:13px 0}
+h2{font-size:16px;margin:0 0 13px}.buttons{display:flex;gap:10px}
+button{border:0;border-radius:12px;padding:15px 10px;font-weight:800;font-size:16px;color:white;flex:1}
+.red{background:#dc2626}.blue{background:#2563eb}.green{background:#15803d}.gray{background:#475569}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#0f172a;border-radius:12px;padding:12px}.num{font-size:27px;font-weight:800}.muted{color:#94a3b8;font-size:12px}
+.history{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:6px 9px;border-radius:9px;font-size:12px;font-weight:700}.chip.r{background:#7f1d1d}.chip.b{background:#1e40af}
+.pred{text-align:center;padding:15px}.pred strong{font-size:30px;display:block;margin:8px}
+.note{font-size:12px;color:#cbd5e1;line-height:1.55}.full{width:100%;margin-top:10px}.row{display:flex;justify-content:space-between;align-items:center}
+</style></head><body><main class="wrap">
+<header class="head"><div style="font-size:35px">🔴 🔵</div><h1>RED BLUE PREDICTOR</h1><div class="sub">COMBINED PATTERN ANALYZER · OFFLINE APP</div></header>
+<section class="card"><h2>1. पिछला रिजल्ट दर्ज करें</h2><div class="buttons">
+<button class="red" onclick="add('R')">🔴 RED</button><button class="blue" onclick="add('B')">🔵 BLUE</button></div>
+<p class="muted">हर राउंड के बाद आया हुआ वास्तविक रंग चुनें।</p></section>
+<section class="card"><div class="row"><h2>2. रिजल्ट हिस्ट्री</h2><span class="muted" id="count">0 / 100</span></div><div id="history" class="history"><span class="muted">अभी कोई रिजल्ट नहीं।</span></div>
+<div class="buttons" style="margin-top:12px"><button class="gray" onclick="undo()">UNDO LAST</button><button class="gray" onclick="clearAll()">RESET ALL</button></div></section>
+<section class="card"><h2>3. Combined Analysis</h2><div class="stats">
+<div class="stat"><div class="num" style="color:#f87171" id="redCount">0</div><div class="muted">RED कुल</div></div>
+<div class="stat"><div class="num" style="color:#60a5fa" id="blueCount">0</div><div class="muted">BLUE कुल</div></div>
+<div class="stat"><div class="num" id="last5">—</div><div class="muted">पिछले 5 में R / B</div></div>
+<div class="stat"><div class="num" id="last20">—</div><div class="muted">पिछले 20 में R / B</div></div></div>
+<button class="green full" onclick="analyze()">ANALYZE NEXT RESULT</button>
+<div id="prediction" class="pred muted">अनुमान देखने के लिए बटन दबाएँ।</div></section>
+<section class="card"><h2>4. अनुमान का रिकॉर्ड</h2><div class="stats">
+<div class="stat"><div class="num" id="wins">0</div><div class="muted">सही अनुमान</div></div>
+<div class="stat"><div class="num" id="losses">0</div><div class="muted">गलत अनुमान</div></div>
+<div class="stat"><div class="num" id="accuracy">—</div><div class="muted">Accuracy</div></div>
+<div class="stat"><div class="num" id="pending">0</div><div class="muted">Pending अनुमान</div></div></div></section>
+<section class="card"><h2>जरूरी जानकारी</h2><p class="note">यह ऐप पिछले 5, 10 और 20 रिजल्ट की गिनती और पैटर्न दिखाता है। अनुमान केवल सांख्यिकीय संकेत है, पक्की भविष्यवाणी नहीं। यदि गेम के परिणाम स्वतंत्र और रैंडम हैं, तो पुराने परिणाम अगले रंग को भरोसेमंद तरीके से नहीं बता सकते। इसे जुए या पैसे लगाने के फैसले के लिए इस्तेमाल न करें। डेटा इसी फोन में सेव रहता है।</p></section>
+</main>
+<script>
+let history=JSON.parse(localStorage.getItem('rb_history')||'[]');
+let wins=+(localStorage.getItem('rb_wins')||0), losses=+(localStorage.getItem('rb_losses')||0);
+let pending=JSON.parse(localStorage.getItem('rb_pending')||'null');
+function save(){localStorage.setItem('rb_history',JSON.stringify(history));localStorage.setItem('rb_wins',wins);localStorage.setItem('rb_losses',losses);localStorage.setItem('rb_pending',JSON.stringify(pending));}
+function counts(a){return {r:a.filter(x=>x==='R').length,b:a.filter(x=>x==='B').length};}
+function render(){
+let c=counts(history);document.getElementById('count').textContent=history.length+' / 100';
+document.getElementById('redCount').textContent=c.r;document.getElementById('blueCount').textContent=c.b;
+let a=counts(history.slice(-5)),z=counts(history.slice(-20));
+document.getElementById('last5').textContent=a.r+' / '+a.b;document.getElementById('last20').textContent=z.r+' / '+z.b;
+document.getElementById('history').innerHTML=history.length?history.slice().reverse().map(x=>'<span class="chip '+(x==='R'?'r':'b')+'">'+(x==='R'?'RED':'BLUE')+'</span>').join(''):'<span class="muted">अभी कोई रिजल्ट नहीं।</span>';
+document.getElementById('wins').textContent=wins;document.getElementById('losses').textContent=losses;
+document.getElementById('accuracy').textContent=(wins+losses)?Math.round(wins/(wins+losses)*100)+'%':'—';
+document.getElementById('pending').textContent=pending?1:0;save();
+}
+function add(x){if(pending){if(pending.color===x)wins++;else losses++;pending=null;}history.push(x);if(history.length>100)history.shift();render();}
+function analyze(){if(!history.length){alert('पहले कम से कम एक रिजल्ट डालें।');return;}
+let scoreR=0,scoreB=0;[[5,.5],[10,.3],[20,.2]].forEach(([n,w])=>{let a=counts(history.slice(-n)),t=a.r+a.b;if(t){scoreR+=a.r/t*w;scoreB+=a.b/t*w;}});
+let color=scoreR===scoreB?history[history.length-1]:(scoreR>scoreB?'R':'B');
+pending={color};document.getElementById('prediction').innerHTML='<span class="muted">अगले राउंड का एक अनुमान</span><strong style="color:'+(color==='R'?'#f87171':'#60a5fa')+'">'+(color==='R'?'🔴 RED':'🔵 BLUE')+'</strong><span class="muted">स्कोर — RED '+(scoreR*100).toFixed(1)+'% · BLUE '+(scoreB*100).toFixed(1)+'%</span><p class="muted">अगला वास्तविक रिजल्ट दर्ज करने पर रिकॉर्ड अपडेट होगा।</p>';render();}
+function undo(){if(!history.length)return;history.pop();render();}
+function clearAll(){if(!confirm('सभी रिजल्ट और रिकॉर्ड मिटाएँ?'))return;history=[];wins=0;losses=0;pending=null;document.getElementById('prediction').textContent='अनुमान देखने के लिए बटन दबाएँ।';render();}
+render();
+</script></body></html>
