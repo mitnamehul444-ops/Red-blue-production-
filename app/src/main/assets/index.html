@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RED BLUE PREDICTOR</title>
+<style>
+body{background:#101827;color:white;font-family:Arial;padding:16px}
+h1{text-align:center}
+.card{background:#1e293b;padding:18px;border-radius:15px;margin:15px 0}
+button{padding:16px;border:0;border-radius:10px;color:white;font-weight:bold;font-size:17px;width:48%}
+.red{background:#dc2626}.blue{background:#2563eb}
+.green{background:#15803d;width:100%}
+.gray{background:#475569;width:100%;margin-top:10px}
+.result{display:inline-block;padding:8px;margin:3px;border-radius:8px;background:#334155}
+#prediction{text-align:center;font-size:27px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<h1>🔴 RED BLUE 🔵</h1>
+<h2 style="text-align:center">PREDICTOR</h2>
+
+<div class="card">
+<h3>ADD LAST RESULT</h3>
+<button class="red" onclick="add('RED')">RED</button>
+<button class="blue" onclick="add('BLUE')">BLUE</button>
+</div>
+
+<div class="card">
+<h3>RESULT HISTORY</h3>
+<div id="history">No Results</div>
+</div>
+
+<div class="card">
+<h3>COMBINED ANALYSIS</h3>
+<p>RED: <span id="r">0</span></p>
+<p>BLUE: <span id="b">0</span></p>
+<button class="green" onclick="predict()">ANALYZE NEXT RESULT</button>
+<p id="prediction">Waiting...</p>
+</div>
+
+<div class="card">
+<h3>ACCURACY TRACKER</h3>
+<p>Correct: <span id="win">0</span></p>
+<p>Wrong: <span id="loss">0</span></p>
+<p>Accuracy: <span id="accuracy">0%</span></p>
+</div>
+
+<button class="gray" onclick="resetAll()">RESET ALL DATA</button>
+
+<div class="card">
+<small>यह पिछले रिजल्ट पर आधारित सांख्यिकीय अनुमान है। अगले परिणाम की गारंटी नहीं है।</small>
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem('history')||'[]');
+let win=Number(localStorage.getItem('win')||0);
+let loss=Number(localStorage.getItem('loss')||0);
+let pending=null;
+
+function save(){
+localStorage.setItem('history',JSON.stringify(data));
+localStorage.setItem('win',win);
+localStorage.setItem('loss',loss);
+}
+
+function add(color){
+if(pending){
+if(pending===color)win++;
+else loss++;
+pending=null;
+}
+data.push(color);
+if(data.length>100)data.shift();
+save();
+render();
+}
+
+function render(){
+let red=data.filter(x=>x==='RED').length;
+let blue=data.length-red;
+document.getElementById('r').textContent=red;
+document.getElementById('b').textContent=blue;
+document.getElementById('history').innerHTML=
+data.slice().reverse().map(x=>
+'<span class="result">'+x+'</span>').join('')||'No Results';
+document.getElementById('win').textContent=win;
+document.getElementById('loss').textContent=loss;
+let total=win+loss;
+document.getElementById('accuracy').textContent=
+total?Math.round(win/total*100)+'%':'0%';
+}
+
+function predict(){
+if(!data.length){
+alert('Pehle RED ya BLUE result add karein');
+return;
+}
+let r=0,b=0;
+[[5,.5],[10,.3],[20,.2]].forEach(([n,w])=>{
+let a=data.slice(-n);
+let total=a.length;
+r+=a.filter(x=>x==='RED').length/total*w;
+b+=a.filter(x=>x==='BLUE').length/total*w;
+});
+let next=r===b?data[data.length-1]:(r>b?'RED':'BLUE');
+pending=next;
+document.getElementById('prediction').textContent=next;
+document.getElementById('prediction').style.color=
+next==='RED'?'#f87171':'#60a5fa';
+}
+
+function resetAll(){
+if(confirm('Delete all history?')){
+data=[];win=0;loss=0;pending=null;
+save();render();
+document.getElementById('prediction').textContent='Waiting...';
+}
+}
+render();
+</script>
+</body>
+</html>
